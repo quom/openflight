@@ -2,7 +2,7 @@ diff --git a/src/batt.c b/src/batt.c
 index 7d34275..6a6254e 100644
 --- a/src/batt.c
 +++ b/src/batt.c
-@@ -113,8 +113,16 @@ static int charge_level (PtBattPlugin *pt, status_t *status, int *tim)
+@@ -109,8 +109,16 @@ static int charge_level (PtBattPlugin *pt, status_t *status, int *tim)
      int mins;
      if (b)
      {

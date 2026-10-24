@@ -1,20 +1,56 @@
 """Tests for the Raspberry Pi Geekworm provisioning script."""
 
 import hashlib
+import io
+import re
 import subprocess
+import tarfile
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SETUP_SCRIPT = PROJECT_ROOT / "scripts" / "battery" / "geekworm" / "setup.sh"
-PANEL_PACKAGE = (
-    PROJECT_ROOT / "scripts" / "battery" / "packages" / "wfplug-batt_1.3+openflight4_arm64.deb"
-)
+PACKAGES_DIR = PROJECT_ROOT / "scripts" / "battery" / "packages"
+# Raspberry Pi OS Trixie ships wf-panel-pi 1.40 with wfplug-batt 1.11. Plugins
+# built from older pplug-batt sources install but are never loaded by that panel.
+TRIXIE_PANEL_PLUGIN_BASE = "1.11"
 PANEL_PATCH = (
     PROJECT_ROOT / "scripts" / "battery" / "patches" / "wfplug-batt-capacity-and-power.patch"
 )
 BATTERY_GUIDE = PROJECT_ROOT / "docs" / "using" / "battery.md"
 OPERATOR_GUIDE = PROJECT_ROOT / "docs" / "build" / "battery.md"
 MAIN_SETUP_SCRIPT = PROJECT_ROOT / "scripts" / "setup" / "setup.sh"
+
+
+def _setup_variable(name: str) -> str:
+    match = re.search(
+        rf'^{name}="([^"]*)"$', SETUP_SCRIPT.read_text(encoding="utf-8"), re.MULTILINE
+    )
+    assert match, f"{name} not found in {SETUP_SCRIPT}"
+    return match.group(1)
+
+
+def _panel_package() -> Path:
+    return PACKAGES_DIR / Path(_setup_variable("PANEL_PACKAGE")).name
+
+
+def _deb_control_fields(deb: Path) -> dict[str, str]:
+    """Read the control file from a .deb (an ar archive) without dpkg."""
+    data = deb.read_bytes()
+    assert data.startswith(b"!<arch>\n"), f"{deb} is not an ar archive"
+    offset = 8
+    while offset < len(data):
+        header = data[offset : offset + 60]
+        name = header[:16].decode("ascii").strip().rstrip("/")
+        size = int(header[48:58].decode("ascii").strip())
+        body = data[offset + 60 : offset + 60 + size]
+        if name.startswith("control.tar"):
+            with tarfile.open(fileobj=io.BytesIO(body)) as archive:
+                member = archive.extractfile("./control")
+                assert member is not None
+                control = member.read().decode("utf-8")
+            return dict(line.split(": ", 1) for line in control.splitlines() if ": " in line)
+        offset += 60 + size + (size % 2)
+    raise AssertionError(f"{deb} has no control archive")
 
 
 def _run_function(function: str, config_path: Path) -> subprocess.CompletedProcess[str]:
@@ -103,9 +139,30 @@ def test_eeprom_configuration_replaces_and_deduplicates_power_settings(tmp_path)
 
 
 def test_bundled_panel_package_matches_setup_checksum():
-    digest = hashlib.sha256(PANEL_PACKAGE.read_bytes()).hexdigest()
+    digest = hashlib.sha256(_panel_package().read_bytes()).hexdigest()
 
-    assert digest == "55db8a460f99758f2dac9d509b29907e0e268ee88bbff4edb6adcee312046d5c"
+    assert digest == _setup_variable("PANEL_PACKAGE_SHA256")
+
+
+def test_bundled_panel_package_metadata_matches_setup_version():
+    fields = _deb_control_fields(_panel_package())
+
+    assert fields["Package"] == "wfplug-batt"
+    assert fields["Architecture"] == "arm64"
+    assert fields["Version"] == _setup_variable("PANEL_PACKAGE_VERSION")
+
+
+def test_bundled_panel_package_is_built_on_trixie_panel_plugin():
+    version = _deb_control_fields(_panel_package())["Version"]
+
+    assert version.startswith(f"{TRIXIE_PANEL_PLUGIN_BASE}+openflight"), (
+        f"wfplug-batt {version} is not built on the Trixie {TRIXIE_PANEL_PLUGIN_BASE} "
+        "sources; wf-panel-pi 1.40 installs older plugins but never loads them"
+    )
+
+
+def test_only_the_bundled_panel_package_is_shipped():
+    assert sorted(p.name for p in PACKAGES_DIR.glob("*.deb")) == [_panel_package().name]
 
 
 def test_panel_patch_uses_external_power_for_charge_icon():

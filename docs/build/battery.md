@@ -118,9 +118,12 @@ data.
 
 The setup script installs the ARM64 package in
 `scripts/battery/packages/`. It is built from Raspberry Pi's
-[`pplug-batt`](https://github.com/raspberrypi-ui/pplug-batt) source at commit
-`f4c18fbca9e1b752e35b6ea8a854676b4777de3b`, with the checked-in patch under
-`scripts/battery/patches/`. The patch adds support for the standard
+[`pplug-batt`](https://github.com/raspberrypi-ui/pplug-batt) 1.11 source
+package, the version Raspberry Pi OS Trixie ships alongside `wf-panel-pi` 1.40,
+with the checked-in patch under `scripts/battery/patches/`. Build it on the
+same OS version it targets: `wf-panel-pi` 1.40 installs plugins built from older
+`pplug-batt` sources but never loads them, so the battery icon disappears. The
+patch adds support for the standard
 `/sys/class/power_supply/.../capacity` property, uses the charger's `online`
 property to distinguish plugged-in and unplugged states, and clamps full-charge
 overshoot to 100%. This avoids a false charging icon when the MAX17040 battery
@@ -133,6 +136,32 @@ standard 64-bit Raspberry Pi desktop:
 ```bash
 sudo scripts/battery/geekworm/setup.sh --no-panel
 ```
+
+#### Rebuilding The Panel Package
+
+When Raspberry Pi publishes a new `pplug-batt`, rebuild on a Pi running that OS
+release. Replace `1.11` with the version `apt-cache show wfplug-batt` reports:
+
+```bash
+sudo apt install build-essential devscripts debhelper meson libgtk-3-dev \
+  libgtkmm-3.0-dev lxpanel-pi-dev wf-panel-pi-dev libgtk-layer-shell-dev libglm-dev
+mkdir -p ~/build/pplug-batt && cd ~/build/pplug-batt
+base=http://archive.raspberrypi.com/debian/pool/main/p/pplug-batt
+curl -fO "$base/pplug-batt_1.11.dsc" -fO "$base/pplug-batt_1.11.tar.xz"
+dpkg-source -x pplug-batt_1.11.dsc src && cd src
+patch -p1 < ~/openflight/scripts/battery/patches/wfplug-batt-capacity-and-power.patch
+DEBFULLNAME="OpenFlight Contributors" DEBEMAIL="noreply@openflight.local" \
+  dch --newversion 1.11+openflight1 --distribution trixie \
+  "Read sysfs capacity and external supply online state."
+dpkg-buildpackage -b -us -uc
+```
+
+Copy `../wfplug-batt_<version>_arm64.deb` into `scripts/battery/packages/`,
+remove the previous package, and update `PANEL_PACKAGE`,
+`PANEL_PACKAGE_VERSION`, and `PANEL_PACKAGE_SHA256` in
+`scripts/battery/geekworm/setup.sh`. The `+openflight` suffix sorts above the
+upstream version, so routine upgrades keep the patched plugin until Raspberry
+Pi releases a newer one.
 
 ### Optional Pi USB Current Setting
 

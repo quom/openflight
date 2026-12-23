@@ -225,6 +225,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   which one it loaded.
 
 ### Fixed
+- **IWR6843 firmware: three trigger edge cases.** None affects the kiosk's
+  defaults; the board needs a rebuilt image to get them.
+  - With `ball cfg` follow on, a trigger that fired without a locked ball
+    froze the capture but never started the shot: no ball track, launch or
+    onboard result. A fire now starts the shot from any state before impact.
+  - With the tee band off and an IQ16 window wider than 64 bins, a far tee
+    made the trigger read past its 64-bin array. The watch region now stops at
+    the last scored bin, and a tee beyond it is out of the window.
+  - `triggerCfg -1` was accepted and armed a trigger that watched nothing. It
+    is refused.
 - **Dump viewer: each capture replays at its own settings.** Opening a
   capture saved its session's settings as the user's, so every later capture
   replayed at the first one's tee, trigger snr, tilt and heights (a Studio

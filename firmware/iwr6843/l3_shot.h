@@ -11,7 +11,8 @@
  * READY needs a locked ball unless the configuration lets the tee stand in
  * (the motion-only fallback). CLUB_ACQUIRE is the first club point,
  * CLUB_TRACK a track with a range rate. A dropped track returns to READY. The
- * range-only impact firing enters IMPACT, which freezes
+ * range-only impact firing enters IMPACT from any earlier state, a locked ball
+ * or not (the trigger falls back to the tee without one), which freezes
  * the ball origin, the club delivery, the impact time and the club
  * trajectory: everything after reads those, never the live trackers. The
  * first post-impact frame enters BALL_TRACK; the ball tracker finishing or

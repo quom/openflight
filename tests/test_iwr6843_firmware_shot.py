@@ -132,6 +132,27 @@ def test_impact_can_fire_from_ready_or_acquire(lib):
     assert m.shot.impactSource == fw.SHOT_IMPACT_RANGE
 
 
+def test_a_fire_without_a_locked_ball_still_starts_the_shot(lib):
+    """Following the ball detector with no lock, the trigger falls back to the
+    tee and still fires. The machine sat in waiting_for_ball and ignored it, so
+    the capture froze with no ball track, launch or result."""
+    m = Machine(lib, requireBall=1)
+    m.step(ballLocked=1)
+    m.step(ballLocked=1, clubActive=1, clubPoints=3)
+    assert m.step(clubActive=1, clubPoints=4) == "waiting_for_ball", "the lock was lost"
+    assert m.step(clubActive=1, clubPoints=5, rangeFired=1, impactTimestampUs=777) == "impact"
+    assert m.shot.impactSource == fw.SHOT_IMPACT_RANGE
+    assert (m.shot.impactFrame, m.shot.impactTimestampUs) == (4, 777)
+    assert m.step(postFrame=1) == "ball_track"
+
+
+@pytest.mark.parametrize("require_ball", [0, 1])
+@pytest.mark.parametrize("ball_locked", [0, 1])
+def test_a_fire_on_the_first_frame_starts_the_shot(lib, require_ball, ball_locked):
+    m = Machine(lib, requireBall=require_ball)
+    assert m.step(ballLocked=ball_locked, rangeFired=1) == "impact"
+
+
 def test_impact_freezes_origin_delivery_time_and_club_trajectory(lib):
     m = Machine(lib)
     m.step()

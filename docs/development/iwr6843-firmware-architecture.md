@@ -173,7 +173,8 @@ notes whether it is **behind** (a newer frame already landed). Then:
 3. **Scan plan** (`l3_scan.c`): which bins this frame scores — the club's
    approach short of the band (16) plus the edge, the ball-leave stretch
    beyond it (10), the region clipped short of the band, and on idle frames
-   a rotating 2-bin chunk of the band for its noise map: ≤ 29 bins.
+   a rotating 2-bin chunk of the band for its noise map: ≤ 29 bins (≤ 33
+   with a follow lead).
 4. **Scoring** (`l3_scoreSpans`): each planned bin once (a 64-bit mask),
    routed by `l3_detect_core` to the **MSS** (`l3_channels_residual` →
    `l3_bin_score_iq16`), the **DSS** (SCORE, §9), or **both** (verify). Per

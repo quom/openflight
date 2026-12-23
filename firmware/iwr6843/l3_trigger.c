@@ -28,8 +28,9 @@ int32_t l3_trig_cfg_check(const l3_trig_cfg_t *cfg)
     }
     /* The region must reach further short of the destination than past it:
      * the club approaches from short of the ball. The trace stores bins in
-     * a byte. */
-    if (cfg->pastBins >= cfg->approachBins ||
+     * a byte. teeBin alone first: a huge one ("triggerCfg -1") plus pastBins
+     * wraps to a small bin, and the trigger would arm on nothing. */
+    if (cfg->pastBins >= cfg->approachBins || cfg->teeBin >= L3_TRIG_BYTE_BINS ||
         cfg->teeBin + cfg->pastBins >= L3_TRIG_BYTE_BINS) {
         return -1;
     }
@@ -165,6 +166,11 @@ int32_t l3_trig_region(const l3_trig_cfg_t *cfg, uint32_t teeBin, uint32_t windo
 
     *firstLocal = 0U;
     *count = 0U;
+    /* Only a frame's first L3_TRIG_MAX_BINS bins are scored, into an array of
+     * that size: a region past them would index beyond it. */
+    if (binCount > L3_TRIG_MAX_BINS) {
+        binCount = L3_TRIG_MAX_BINS;
+    }
     if (binCount == 0U || teeBin < windowStart || teeBin - windowStart >= binCount) {
         return 0;
     }
@@ -176,9 +182,6 @@ int32_t l3_trig_region(const l3_trig_cfg_t *cfg, uint32_t teeBin, uint32_t windo
     }
     *firstLocal = first;
     *count = last - first + 1U;
-    if (*count > L3_TRIG_MAX_BINS) {
-        *count = L3_TRIG_MAX_BINS;
-    }
     return 1;
 }
 

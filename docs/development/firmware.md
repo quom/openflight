@@ -344,7 +344,7 @@ frame scores, each once:
 | When | Scored | Bins |
 |---|---|---|
 | before impact | club: 16 short of the band's near edge; fallback: 10 beyond its far edge; trigger region clipped to short of the band | 27 |
-| idle frames | the same, plus 2 bins of the band's interior for its noise map | 29 |
+| idle frames | the same, plus 2 bins of the band's interior for its noise map | 29 (up to 33 with a follow lead) |
 | after impact | 12 following the ball (just beyond the band until tracked) + 4 following the club, merged | 16 |
 
 After impact the floor is frozen at impact: the lower of the fallback's median

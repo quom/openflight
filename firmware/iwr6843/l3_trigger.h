@@ -111,7 +111,9 @@ void l3_trig_init(l3_trig_t *trig, const l3_trig_cfg_t *cfg);
  * Watch region for a frame whose window holds binCount bins from global bin
  * windowStart, around the destination teeBin (global). firstLocal is the
  * window offset to index the frame with; firstLocal + windowStart is the
- * global bin of obs[0]. Returns 0 when the tee is outside the window. */
+ * global bin of obs[0]. The region stays inside the window's first
+ * L3_TRIG_MAX_BINS bins, all a frame scores. Returns 0 when the tee is
+ * outside them. */
 int32_t l3_trig_region(const l3_trig_cfg_t *cfg, uint32_t teeBin, uint32_t windowStart,
                        uint32_t binCount, uint32_t *firstLocal, uint32_t *count);
 /* Where the trigger aims (#386). Not following the ball detector: the

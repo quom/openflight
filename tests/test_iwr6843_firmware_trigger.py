@@ -167,6 +167,8 @@ def test_defaults_are_the_documented_ones_and_pass_the_check(lib):
         {"pastBins": APPROACH},  # the region must reach short of the tee
         {"stat": 2},
         {"teeBin": 253, "pastBins": 3},  # the trace stores bins in a byte
+        {"teeBin": 0xFFFFFFFF},  # "triggerCfg -1": teeBin + pastBins wraps to a small bin
+        {"teeBin": 0xFFFFFFFD, "pastBins": 3},  # ... to exactly 0
     ],
 )
 def test_config_the_front_end_cannot_run_is_rejected(lib, overrides):
@@ -220,6 +222,30 @@ def test_region_is_empty_when_the_tee_is_outside_the_window(lib, bin_count):
         == 0
     )
     assert count.value == 0
+
+
+@pytest.mark.parametrize(
+    ("tee", "bin_count", "expected"),
+    [
+        (60, 128, (48, 16)),  # clipped at the last scored bin
+        (63, 128, (51, 13)),  # tee on it
+        (70, 96, None),  # past it: nothing there is ever scored
+        (100, 128, None),
+    ],
+)
+def test_region_stays_inside_the_bins_a_frame_scores(lib, tee, bin_count, expected):
+    """A frame scores its first MAX_BINS local bins into a MAX_BINS array. With
+    no tee band the region indexes that array directly, so on a wider IQ16
+    window a far tee read past its end."""
+    cfg = make_cfg(lib, teeBin=tee)
+    first = ctypes.c_uint32()
+    count = ctypes.c_uint32()
+    found = lib.l3_trig_region(
+        ctypes.byref(cfg), tee, 0, bin_count, ctypes.byref(first), ctypes.byref(count)
+    )
+    assert found == (0 if expected is None else 1)
+    assert (first.value, count.value) == (expected or (0, 0))
+    assert first.value + count.value <= MAX_BINS
 
 
 def test_region_converts_a_global_tee_into_the_windows_offsets(lib):

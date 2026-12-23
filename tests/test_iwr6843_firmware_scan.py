@@ -153,6 +153,15 @@ def test_an_idle_frame_scores_29_bins(lib):
     assert count(lib, region, club, leave, chunk(lib, b, cursor)) == 29
 
 
+def test_a_follow_lead_can_push_an_idle_frame_to_33_bins(lib):
+    """ball cfg's lead (0-8) aims the trigger short of the ball, so its region
+    can start short of the club's span. The band holds the ball at its near edge."""
+    ball, lead = 48, 8
+    region, club, leave = pre(lib, band(48.0, 53.0), region=(ball - lead - 12, 16))
+    chunk_span = chunk(lib, band(48.0, 53.0), ctypes.c_uint32(0))
+    assert count(lib, region, club, leave, chunk_span) == 33
+
+
 def test_no_band_no_map_chunk(lib):
     assert chunk(lib, band(0.0, 0.0, valid=False), ctypes.c_uint32(0)) == (0, 0)
 

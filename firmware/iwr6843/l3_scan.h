@@ -22,9 +22,10 @@
  *                  after impact: usable club_out 6 -> 0 and consistent impact
  *                  fits 7 -> 2 on the labelled swings; 12 + 4 kept 5 and 7)
  *
- * 27 bins a swing frame, 29 an idle one, 16 after impact, against the 69
- * (the region, then all 53) the band path scored. Every span is in GLOBAL
- * bins and clipped to the frame's window. Pure C, no hardware.
+ * 27 bins a swing frame, 29 an idle one (up to 4 more with ball cfg's follow
+ * lead: the region then starts short of the club's span), 16 after impact,
+ * against the 69 (the region, then all 53) the band path scored. Every span is
+ * in GLOBAL bins and clipped to the frame's window. Pure C, no hardware.
  */
 #ifndef L3_SCAN_H
 #define L3_SCAN_H

@@ -75,8 +75,16 @@ static void l3_shot_freeze(l3_shot_t *shot, const l3_shot_input_t *in, uint32_t 
 uint8_t l3_shot_update(l3_shot_t *shot, const l3_shot_input_t *in, uint32_t frame)
 {
     uint8_t ballReady = (uint8_t)(in->ballLocked || !shot->cfg.requireBall);
-    uint8_t fired = in->rangeFired;
 
+    /* A fire is an impact from any state before it, a lock or not: the ring is
+     * already frozen, so a fire ignored here is a capture with no ball track,
+     * launch or result. Without a lock ballPosition is the tee. */
+    if (shot->state < L3_SHOT_IMPACT && in->rangeFired) {
+        l3_shot_freeze(shot, in, frame);
+        shot->postFrames = 0U;
+        l3_shot_enter(shot, L3_SHOT_IMPACT, frame);
+        return shot->state;
+    }
     switch (shot->state) {
     case L3_SHOT_WAITING_FOR_BALL:
         if (ballReady) {
@@ -86,11 +94,7 @@ uint8_t l3_shot_update(l3_shot_t *shot, const l3_shot_input_t *in, uint32_t fram
     case L3_SHOT_READY:
     case L3_SHOT_CLUB_ACQUIRE:
     case L3_SHOT_CLUB_TRACK:
-        if (fired) {
-            l3_shot_freeze(shot, in, frame);
-            shot->postFrames = 0U;
-            l3_shot_enter(shot, L3_SHOT_IMPACT, frame);
-        } else if (!ballReady) {
+        if (!ballReady) {
             l3_shot_enter(shot, L3_SHOT_WAITING_FOR_BALL, frame);
         } else if (!in->clubActive) {
             l3_shot_enter(shot, L3_SHOT_READY, frame);
